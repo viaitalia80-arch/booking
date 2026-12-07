@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Via Italia – حجز معاد</title>
+<style>
+:root{--g:#0f7a55;--g2:#e9f7f0;--r:#c8102e;--ink:#1d2433;--mut:#667085;--line:#d9dee5}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f3f5f7;color:var(--ink)}
+.flag{height:6px;background:linear-gradient(90deg,#0f7a55 0 33.3%,#fff 33.3% 66.6%,#c8102e 66.6%)}
+.card{max-width:500px;margin:20px auto;background:#fff;border-radius:16px;padding:22px 20px;box-shadow:0 2px 14px rgba(0,0,0,.06)}
+.brand{font-weight:700;color:var(--g);letter-spacing:.3px;margin-bottom:10px;direction:ltr;text-align:right}
+h1{font-size:22px;margin:0 0 6px}
+p{line-height:1.65;margin:8px 0}
+.mut{color:var(--mut);font-size:14px}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;margin:9px 0;cursor:pointer;min-height:52px}
+.slot input{margin:0 0 0 10px;accent-color:var(--g);width:18px;height:18px;vertical-align:middle}
+.slot.on{border-color:var(--g);background:var(--g2)}
+.left{font-size:13px;color:var(--g);white-space:nowrap}
+label.f{display:block;margin:18px 0 6px;font-size:14px}
+input[type=email]{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;direction:ltr}
+input[type=email]:focus{outline:2px solid var(--g);border-color:var(--g)}
+button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--g);color:#fff;font-size:17px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.box{background:var(--g2);border-radius:12px;padding:12px 14px;margin:10px 0}
+.err{color:#b42318}
+a{color:#1a5fb4;word-break:break-all}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--g);border-radius:50%;margin:24px auto;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="flag"></div>
+<div class="card">
+  <div class="brand">VIA ITALIA</div>
+  <div id="app"><div class="spin"></div><p class="mut" style="text-align:center">جاري تحميل المواعيد...</p></div>
+</div>
+<script>
+{
+  const API = 'https://script.google.com/macros/s/AKfycbzPwMor3p-GptDqjE9cKMu-06_fApIcwN-fYAjLsqBT15EVRiCySrSSVbQgvDLIHqfZ/exec';
+  const CODE = new URLSearchParams(location.search).get('t') || '';
+  const app = document.getElementById('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const call = q => fetch(API + '?' + new URLSearchParams(Object.assign({t: CODE}, q)), {credentials: 'omit', redirect: 'follow'})
+    .then(r => r.json()).then(d => { if (d.error) throw new Error(d.error); return d; });
+
+  const booked = (b, title) => '<div class="box"><p><b>' + esc(title) + ':</b> ' + esc(b.label) + '</p>' +
+    (b.meet ? '<p>لينك الميتنج: <a href="' + esc(b.meet) + '">' + esc(b.meet) + '</a></p>' : '') +
+    '<p class="mut">هيوصلك كمان دعوة على الإيميل.</p></div>';
+
+  const fail = () => { app.innerHTML = '<h1>Via Italia</h1><p class="err">اللينك ده مش صحيح أو حصلت مشكلة. ابعتلنا على واتساب.</p>'; };
+
+  function render(D) {
+    let h = '<h1>أهلاً ' + esc(D.name) + ' 👋</h1><p>اختار المعاد اللي يناسبك للميتنج الجماعي مع Via Italia (أون لاين على Google Meet، ساعة، بحد أقصى 5 أشخاص).</p>';
+    if (D.booking) h += booked(D.booking, 'انت محجوز يوم') + '<p class="mut">لو عايز تغير المعاد اختار يوم تاني:</p>';
+    if (!D.slots.length) { app.innerHTML = h + '<p>مفيش مواعيد متاحة دلوقتي، ابعتلنا على واتساب.</p>'; return; }
+    h += D.slots.map(s => '<label class="slot"><span><input type="radio" name="s" value="' + esc(s.key) + '">' + esc(s.label) +
+      '</span><span class="left">باقي ' + esc(s.left) + ' ' + (s.left == 1 ? 'مكان' : 'أماكن') + '</span></label>').join('');
+    h += '<label class="f" for="em">الإيميل (هنبعت عليه الدعوة)</label><input type="email" id="em" value="' + esc(D.email) + '" placeholder="name@gmail.com" autocomplete="email">';
+    h += '<button id="go" disabled>احجز</button><p id="msg"></p>';
+    app.innerHTML = h;
+    const go = document.getElementById('go');
+    app.querySelectorAll('.slot').forEach(l => l.addEventListener('click', () => {
+      app.querySelectorAll('.slot').forEach(x => x.classList.remove('on'));
+      l.classList.add('on'); go.disabled = false;
+    }));
+    go.addEventListener('click', () => {
+      const r = app.querySelector('input[name=s]:checked');
+      if (!r) return;
+      go.disabled = true; go.textContent = 'جاري الحجز...';
+      call({api: 'book', day: r.value, email: document.getElementById('em').value})
+        .then(res => { app.innerHTML = '<h1>تم الحجز ✅</h1>' + booked(res.booking, 'معادك'); })
+        .catch(e => {
+          go.disabled = false; go.textContent = 'احجز';
+          document.getElementById('msg').innerHTML = '<span class="err">' + esc(e.message || 'حصلت مشكلة، حاول تاني') + '</span>';
+        });
+    });
+  }
+
+  if (!CODE) fail();
+  else call({api: 'data'}).then(render).catch(fail);
+}
+</script>
+</body>
+</html>
