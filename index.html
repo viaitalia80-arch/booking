@@ -53,11 +53,11 @@ a{color:#1a5fb4;word-break:break-all}
   const fail = () => { app.innerHTML = '<h1>Via Italia</h1><p class="err">اللينك ده مش صحيح أو حصلت مشكلة. ابعتلنا على واتساب.</p>'; };
 
   function render(D) {
-    let h = '<h1>أهلاً ' + esc(D.name) + ' 👋</h1><p>اختار المعاد اللي يناسبك للميتنج الجماعي مع Via Italia (أون لاين على Google Meet، ساعة، بحد أقصى 5 أشخاص).</p>';
+    let h = '<h1>أهلاً ' + esc(D.name) + ' 👋</h1><p>اختار المعاد اللي يناسبك للميتنج الجماعي مع Via Italia (أون لاين على Google Meet، ساعة، بحد أقصى ' + esc(D.max || 20) + ' شخص).</p>';
     if (D.booking) h += booked(D.booking, 'انت محجوز يوم') + '<p class="mut">لو عايز تغير المعاد اختار يوم تاني:</p>';
     if (!D.slots.length) { app.innerHTML = h + '<p>مفيش مواعيد متاحة دلوقتي، ابعتلنا على واتساب.</p>'; return; }
     h += D.slots.map(s => '<label class="slot"><span><input type="radio" name="s" value="' + esc(s.key) + '">' + esc(s.label) +
-      '</span><span class="left">باقي ' + esc(s.left) + ' ' + (s.left == 1 ? 'مكان' : 'أماكن') + '</span></label>').join('');
+      '</span><span class="left">باقي ' + esc(s.left) + ' ' + (s.left == 1 || s.left > 10 ? 'مكان' : 'أماكن') + '</span></label>').join('');
     h += '<label class="f" for="em">الإيميل (هنبعت عليه الدعوة)</label><input type="email" id="em" value="' + esc(D.email) + '" placeholder="name@gmail.com" autocomplete="email">';
     h += '<button id="go" disabled>احجز</button><p id="msg"></p>';
     app.innerHTML = h;
